@@ -6,6 +6,7 @@ import hexlet.code.app.dto.UserUpdateDTO;
 import hexlet.code.app.mapper.UserMapper;
 import hexlet.code.app.model.User;
 import hexlet.code.app.repository.UserRepository;
+import hexlet.code.app.service.UserService;
 
 import jakarta.validation.Valid;
 
@@ -30,6 +31,7 @@ import java.util.List;
 @RequestMapping("/api/users")
 public class UserController {
     @Autowired private UserRepository repository;
+    @Autowired private UserService userService;
     @Autowired private UserMapper mapper;
     @Autowired private PasswordEncoder encoder;
 
@@ -48,9 +50,7 @@ public class UserController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserDTO create(@Valid @RequestBody UserCreateDTO data) {
-        var entity = mapper.map(data);
-        entity.setPassword(encoder.encode(data.getPassword()));
-        return mapper.map(repository.save(entity));
+        return userService.create(data);
     }
 
     @PutMapping("/{id}")
