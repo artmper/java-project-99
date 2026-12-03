@@ -41,6 +41,7 @@ dependencies {
 	testImplementation("com.h2database:h2")
 	testImplementation("org.springframework.boot:spring-boot-starter-test")
 	testImplementation("org.springframework.security:spring-security-test")
+	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 	testImplementation("net.javacrumbs.json-unit:json-unit-assertj:6.2.0")
 
 	runtimeOnly("com.h2database:h2")

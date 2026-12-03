@@ -1,5 +1,7 @@
 package hexlet.code.app.model;
 
+import jakarta.persistence.EntityListeners;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import static jakarta.persistence.GenerationType.IDENTITY;
 
 import jakarta.persistence.Column;
@@ -20,6 +22,7 @@ import org.springframework.data.annotation.LastModifiedDate;
 
 import java.time.LocalDate;
 
+@EntityListeners(AuditingEntityListener.class)
 @Entity
 @Getter
 @Setter
@@ -46,7 +49,7 @@ public class User implements BaseEntity {
     private String email;
 
     @NotBlank
-    @Size(min = 3, max = 255)
+    @Size(min = 3)
     private String password;
 
     @CreatedDate
