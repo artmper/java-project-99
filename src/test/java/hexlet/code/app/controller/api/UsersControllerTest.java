@@ -1,9 +1,7 @@
 package hexlet.code.app.controller.api;
 
-import hexlet.code.app.dto.UserDTO;
-import hexlet.code.app.model.User;
-import hexlet.code.app.repository.UserRepository;
-
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,7 +12,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
+import hexlet.code.app.dto.UserDTO;
+import hexlet.code.app.model.User;
+import hexlet.code.app.repository.UserRepository;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,9 +27,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.List;
-import java.util.Map;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -41,16 +40,18 @@ class UsersControllerTest {
     @Autowired private UserRepository userRepository;
     @Autowired private PasswordEncoder encoder;
 
+    private JwtRequestPostProcessor token;
     private User testUser;
 
     @BeforeEach
     void setUp() {
         testUser = new User();
-        testUser.setEmail("test123@example.com");
+        testUser.setEmail("fixture@example.com");
         testUser.setFirstName("Anna");
         testUser.setLastName("Petrova");
         testUser.setPassword(encoder.encode("secret"));
         userRepository.save(testUser);
+        token = jwt().jwt(claims -> claims.subject(testUser.getId().toString()));
     }
 
     @AfterEach
@@ -64,7 +65,7 @@ class UsersControllerTest {
         var data = Map.of("email", NEW_EMAIL, "firstName", "Ivan",
                 "lastName", "Petrov", "password", "secret123");
 
-        var request = post(USERS).contentType(MediaType.APPLICATION_JSON)
+        var request = post(USERS).with(token).contentType(MediaType.APPLICATION_JSON)
                 .content(om.writeValueAsString(data));
 
         mockMvc.perform(request)
@@ -81,7 +82,7 @@ class UsersControllerTest {
     @Test
     void testCreateWithOnlyRequiredFields() throws Exception {
         var data = Map.of("email", NEW_EMAIL, "password", "abc");
-        var request = post(USERS).contentType(MediaType.APPLICATION_JSON)
+        var request = post(USERS).with(token).contentType(MediaType.APPLICATION_JSON)
                 .content(om.writeValueAsString(data));
 
         mockMvc.perform(request).andExpect(status().isCreated());
@@ -90,7 +91,7 @@ class UsersControllerTest {
 
     @Test
     void testIndex() throws Exception {
-        var response = mockMvc.perform(get(USERS))
+        var response = mockMvc.perform(get(USERS).with(token))
                 .andExpect(status().isOk())
                 .andReturn().getResponse();
 
@@ -101,7 +102,7 @@ class UsersControllerTest {
 
     @Test
     void testShow() throws Exception {
-        mockMvc.perform(get(USERS + "/{id}", testUser.getId()))
+        mockMvc.perform(get(USERS + "/{id}", testUser.getId()).with(token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(testUser.getEmail()))
                 .andExpect(jsonPath("$.firstName").value(testUser.getFirstName()))
@@ -113,7 +114,7 @@ class UsersControllerTest {
     @Test
     void testUpdate() throws Exception {
         var data = Map.of("firstName", "Mike");
-        var request = put(USERS + "/{id}", testUser.getId()).contentType(MediaType.APPLICATION_JSON)
+        var request = put(USERS + "/{id}", testUser.getId()).with(token).contentType(MediaType.APPLICATION_JSON)
                 .content(om.writeValueAsString(data));
 
         mockMvc.perform(request).andExpect(status().isOk());
@@ -126,7 +127,7 @@ class UsersControllerTest {
 
     @Test
     void testDelete() throws Exception {
-        mockMvc.perform(delete(USERS + "/{id}", testUser.getId()))
+        mockMvc.perform(delete(USERS + "/{id}", testUser.getId()).with(token))
                 .andExpect(status().isNoContent());
 
         assertThat(userRepository.findById(testUser.getId())).isEmpty();
@@ -155,7 +156,7 @@ class UsersControllerTest {
     @Test
     void testUpdateWithInvalidEmail() throws Exception {
         var data = Map.of("email", "wrong-email");
-        var request = put(USERS + "/{id}", testUser.getId()).contentType(MediaType.APPLICATION_JSON)
+        var request = put(USERS + "/{id}", testUser.getId()).with(token).contentType(MediaType.APPLICATION_JSON)
                 .content(om.writeValueAsString(data));
 
         mockMvc.perform(request).andExpect(status().isBadRequest());
@@ -164,9 +165,14 @@ class UsersControllerTest {
         assertThat(saved.getEmail()).isEqualTo(testUser.getEmail());
     }
 
+    @Test
+    void testCreateWithDuplicateEmail() throws Exception {
+        assertInvalidCreate(Map.of("email", testUser.getEmail(), "password", "abc"));
+    }
+
     private void assertInvalidCreate(Map<String, String> data) throws Exception {
         long countBefore = userRepository.count();
-        var request = post(USERS).contentType(MediaType.APPLICATION_JSON)
+        var request = post(USERS).with(token).contentType(MediaType.APPLICATION_JSON)
                 .content(om.writeValueAsString(data));
 
         mockMvc.perform(request).andExpect(status().isBadRequest());

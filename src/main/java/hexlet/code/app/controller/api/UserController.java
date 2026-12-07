@@ -7,9 +7,9 @@ import hexlet.code.app.mapper.UserMapper;
 import hexlet.code.app.model.User;
 import hexlet.code.app.repository.UserRepository;
 import hexlet.code.app.service.UserService;
-
 import jakarta.validation.Valid;
-
+import java.security.Principal;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,14 +25,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
     @Autowired private UserRepository repository;
-    @Autowired private UserService userService;
     @Autowired private UserMapper mapper;
+    @Autowired private UserService userService;
     @Autowired private PasswordEncoder encoder;
 
     @GetMapping
@@ -54,24 +52,31 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    public UserDTO update(@PathVariable Long id, @Valid @RequestBody UserUpdateDTO data) {
+    public UserDTO update(@PathVariable Long id, @Valid @RequestBody UserUpdateDTO data, Principal principal) {
         var entity = find(id);
+        checkOwner(id, principal);
         mapper.update(data, entity);
-
         if (data.getPassword() != null) {
             entity.setPassword(encoder.encode(data.getPassword()));
         }
-        return mapper.map(repository.save(entity));
+        return userService.save(entity);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
+    public void delete(@PathVariable Long id, Principal principal) {
         var entity = find(id);
+        checkOwner(id, principal);
         repository.delete(entity);
     }
 
     private User find(Long id) {
         return repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private void checkOwner(Long id, Principal principal) {
+        if (!id.toString().equals(principal.getName())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
     }
 }
