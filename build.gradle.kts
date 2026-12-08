@@ -5,6 +5,7 @@ plugins {
 	id("org.springframework.boot") version "3.4.0"
 	id("io.spring.dependency-management") version "1.1.7"
 	id("org.sonarqube") version "7.5.0.8588"
+	id("io.sentry.jvm.gradle") version "6.28.0"
 }
 
 group = "hexlet.code"
@@ -90,4 +91,13 @@ sonar {
 		property("sonar.jacoco.reportPaths", "build/jacoco/test.exec")
 		property("sonar.coverage.jacoco.xmlReportPaths", "build/reports/jacoco/test/jacocoTestReport.xml")
 	}
+}
+
+sentry {
+
+	includeSourceContext.set(true)
+
+	org.set("artem-p")
+	projectName.set("java-project-99")
+	authToken.set(System.getenv("SENTRY_AUTH_TOKEN"))
 }
