@@ -31,5 +31,6 @@ public class AuthenticationController {
     @ExceptionHandler({AuthenticationException.class, HttpMessageNotReadableException.class})
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public void invalidLogin() {
+        // При ошибке входа(неправильный логин или пароль) клиент получает статус 401 без тела ответа
     }
 }
