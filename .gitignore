@@ -44,7 +44,6 @@ frontend/dist
 
 .env
 
-src/main/resources/static
 !src/main/resources/static/.gitkeep
 npm-cache
 .lycheecache
