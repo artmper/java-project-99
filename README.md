@@ -1,6 +1,9 @@
 # Task Manager (Менеджер задач)
 
 [![Проверка Хекслета](https://github.com/artmper/java-project-99/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/artmper/java-project-99/actions/workflows/hexlet-check.yml)
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=artmper_java-project-99&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=artmper_java-project-99) [![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=artmper_java-project-99&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=artmper_java-project-99) [![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=artmper_java-project-99&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=artmper_java-project-99)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=artmper_java-project-99&metric=coverage)](https://sonarcloud.io/summary/new_code?id=artmper_java-project-99)
+
 
 Менеджер задач на Java и Spring Boot. В нём можно создать задачу, назначить исполнителя, выбрать статус и добавить метки. Список задач можно фильтровать по названию, исполнителю, статусу и метке.
 
