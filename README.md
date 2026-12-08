@@ -1,39 +1,45 @@
-# Менеджер задач (Java)
+# Task Manager (Менеджер задач)
 
-[![hexlet-check](https://github.com/artmper/java-project-99/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/artmper/java-project-99/actions)
+[![Проверка Хекслета](https://github.com/artmper/java-project-99/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/artmper/java-project-99/actions/workflows/hexlet-check.yml)
 
-На практике узнаете про проектирование баз данных, связи между сущностями, PaaS, ORM, мониторинг ошибок, Swagger, фреймворк Spring.
+Менеджер задач на Java и Spring Boot. В нём можно создать задачу, назначить исполнителя, выбрать статус и добавить метки. Список задач можно фильтровать по названию, исполнителю, статусу и метке.
 
-Учебный проект Хекслета: https://ru.hexlet.io/programs/java
-Как это должно работать: https://files.hexlet.app/a/xg6yxv
+## Локальный запуск
 
-## Стек
-
-- Java
-
-## Установка
-
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+Понадобится JDK 21. Для сборки интерфейса нужны Node.js и npm.
 
 ```bash
 git clone https://github.com/artmper/java-project-99.git
 cd java-project-99
 ```
 
+Если в проекте ещё нет файла `src/main/resources/static/index.html`, соберите интерфейс из корня проекта:
+
+```bash
+npm i @hexlet/java-task-manager-frontend
+npx build-frontend
+```
+
+Запустите приложение с профилем `dev`:
+
+```bash
+./gradlew bootRun --args='--spring.profiles.active=dev'
+```
+
+Откройте [localhost:8080](http://localhost:8080/). Для первого входа используйте почту `hexlet@example.com` и пароль `qwerty`. Локально данные хранятся в H2 и очищаются при перезапуске приложения.
+
+
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
-- Демо деплой на Render
-https://java-project-99-v9ph.onrender.com/welcome
----
+- Демо деплой на Render: 
+  https://java-project-99-v9ph.onrender.com/
 
-<details>
-<summary>Автоматические тесты Хекслета</summary>
+## Тесты
 
-Тесты запускаются на каждый коммит. За запуск отвечает файл `.github/workflows/hexlet-check.yml` — не удаляйте и не переименовывайте ни его, ни репозиторий.
-
-</details>
+```bash
+./gradlew test
+```
 
 ## О Хекслете
 
-[Хекслет](https://ru.hexlet.io/) — школа программирования: авторские программы обучения с практикой, поддержкой наставников и реальными проектами, которые остаются в резюме. Этот репозиторий — один из таких проектов.
+Проект выполнен в рамках курса [«Java-разработчик» на Хекслете](https://ru.hexlet.io/programs/java). Хекслет — школа программирования с практическими заданиями, поддержкой наставников и учебными проектами.
