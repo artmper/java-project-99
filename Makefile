@@ -1,4 +1,4 @@
-.PHONY: build test start clean
+.PHONY: build test start clean setup
 
 build:
 	./gradlew build
@@ -11,3 +11,5 @@ start:
 
 clean:
 	./gradlew clean
+setup:
+	./gradlew assemble -x sentryUploadSourceBundleJava
