@@ -11,12 +11,6 @@ plugins {
 group = "hexlet.code"
 version = "0.0.1-SNAPSHOT"
 
-java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(21)
-	}
-}
-
 springBoot {
 	mainClass.set("hexlet.code.app.AppApplication")
 }
@@ -54,6 +48,10 @@ dependencies {
 
 	annotationProcessor("org.mapstruct:mapstruct-processor:1.6.3")
 	testAnnotationProcessor("org.mapstruct:mapstruct-processor:1.6.3")
+}
+
+tasks.withType<JavaCompile>().configureEach {
+	options.release.set(21)
 }
 
 tasks.withType<Test> {
