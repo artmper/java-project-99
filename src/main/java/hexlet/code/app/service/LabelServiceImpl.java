@@ -52,6 +52,7 @@ public class LabelServiceImpl implements LabelService {
 
     private Label findLabel(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Label with id = " + id + " was not found"));
     }
 }
