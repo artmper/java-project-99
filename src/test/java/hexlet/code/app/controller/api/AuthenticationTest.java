@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
+import hexlet.code.app.fixture.AuthFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +27,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 class AuthenticationTest {
     @Autowired private MockMvc mvc;
     @Autowired private UserRepository users;
+
     private Long adminId;
 
     @BeforeEach
@@ -35,57 +37,60 @@ class AuthenticationTest {
 
     @Test
     void testLogin() throws Exception {
-        var request = post("/api/login").contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"username":"hexlet@example.com","password":"qwerty"}
-                    """);
+        var request = post("/api/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(AuthFixtures.VALID_LOGIN);
+
         var token = mvc.perform(request).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
+
         mvc.perform(get("/api/users").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
     }
 
     @Test
     void testLoginWithInvalidPassword() throws Exception {
-        mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"username":"hexlet@example.com","password":"incorrect"}
-                    """)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(AuthFixtures.WRONG_PASSWORD))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
     void testLoginWithUnknownEmail() throws Exception {
-        mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"username":"missing@example.com","password":"qwerty"}
-                    """)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(AuthFixtures.UNKNOWN_USER))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
     void testIndexWithoutToken() throws Exception {
-        mvc.perform(get("/api/users")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/users"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
     @WithMockUser(username = "0")
     void testUpdateAnotherUser() throws Exception {
-        mvc.perform(put("/api/users/{id}", adminId).contentType(MediaType.APPLICATION_JSON)
-                .content("{}")).andExpect(status().isForbidden());
+        mvc.perform(put("/api/users/{id}", adminId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(AuthFixtures.EMPTY_UPDATE))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     @WithMockUser(username = "0")
     void testDeleteAnotherUser() throws Exception {
-        mvc.perform(delete("/api/users/{id}", adminId)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/users/{id}", adminId))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void testLoginWithInvalidEmailFormat() throws Exception {
         var request = post("/api/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"username":"hello","password":"qwerty"}
-                    """);
+                .content(AuthFixtures.INVALID_EMAIL);
 
         var result = mvc.perform(request)
                 .andExpect(status().isUnauthorized())

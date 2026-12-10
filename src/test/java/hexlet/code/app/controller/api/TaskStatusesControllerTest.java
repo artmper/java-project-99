@@ -1,5 +1,9 @@
 package hexlet.code.app.controller.api;
 
+import hexlet.code.app.fixture.StatusFixtures;
+import hexlet.code.app.model.TaskStatus;
+import hexlet.code.app.repository.TaskStatusRepository;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -10,8 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import hexlet.code.app.model.TaskStatus;
-import hexlet.code.app.repository.TaskStatusRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,10 +41,7 @@ class TaskStatusesControllerTest {
 
     @BeforeEach
     void setUp() {
-        fixture = new TaskStatus();
-        fixture.setName("Fixture");
-        fixture.setSlug("fixture-status");
-        repository.save(fixture);
+        fixture = repository.save(StatusFixtures.newStatus());
     }
 
     @AfterEach
@@ -55,10 +54,11 @@ class TaskStatusesControllerTest {
 
     @Test
     void testCreate() throws Exception {
-        var response = mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"name":"New item","slug":"new-item"}
-                    """))
+        var request = post(URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(StatusFixtures.CREATE_STATUS);
+
+        var response = mvc.perform(request)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse();
 
@@ -69,7 +69,8 @@ class TaskStatusesControllerTest {
 
     @Test
     void testIndex() throws Exception {
-        mvc.perform(get(URL)).andExpect(status().isOk())
+        mvc.perform(get(URL))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", hasItem(fixture.getId().intValue())));
     }
 
@@ -83,28 +84,35 @@ class TaskStatusesControllerTest {
 
     @Test
     void testUpdate() throws Exception {
-        mvc.perform(put(URL + "/{id}", fixture.getId()).contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"name":"Changed"}
-                    """))
+        var request = put(URL + "/{id}", fixture.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(StatusFixtures.UPDATE_NAME);
+
+        mvc.perform(request)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Changed"));
-        assertThat(repository.findById(fixture.getId()).orElseThrow().getName()).isEqualTo("Changed");
+
+        var saved = repository.findById(fixture.getId()).orElseThrow();
+        assertThat(saved.getName()).isEqualTo("Changed");
     }
 
     @Test
     void testDelete() throws Exception {
-        mvc.perform(delete(URL + "/{id}", fixture.getId())).andExpect(status().isNoContent());
+        mvc.perform(delete(URL + "/{id}", fixture.getId()))
+                .andExpect(status().isNoContent());
+
         assertThat(repository.existsById(fixture.getId())).isFalse();
     }
 
     @Test
     void testCreateWithInvalidData() throws Exception {
         long before = repository.count();
-        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"name":"Missing slug"}
-                    """)).andExpect(status().isBadRequest());
+
+        mvc.perform(post(URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(StatusFixtures.MISSING_SLUG))
+                .andExpect(status().isBadRequest());
+
         assertThat(repository.count()).isEqualTo(before);
     }
 }
