@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import hexlet.code.app.repository.UserRepository;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -75,5 +77,20 @@ class AuthenticationTest {
     @WithMockUser(username = "0")
     void testDeleteAnotherUser() throws Exception {
         mvc.perform(delete("/api/users/{id}", adminId)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void testLoginWithInvalidEmailFormat() throws Exception {
+        var request = post("/api/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"username":"hello","password":"qwerty"}
+                    """);
+
+        var result = mvc.perform(request)
+                .andExpect(status().isUnauthorized())
+                .andReturn();
+
+        assertInstanceOf(MethodArgumentNotValidException.class, result.getResolvedException());
     }
 }

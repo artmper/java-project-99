@@ -2,12 +2,15 @@ package hexlet.code.app.controller.api;
 
 import hexlet.code.app.dto.AuthRequest;
 import hexlet.code.app.util.JWTUtils;
+
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,13 +25,15 @@ public class AuthenticationController {
     @Autowired private JWTUtils jwtUtils;
 
     @PostMapping("/login")
-    public String login(@RequestBody AuthRequest data) {
+    public String login(@Valid @RequestBody AuthRequest data) {
         var credentials = new UsernamePasswordAuthenticationToken(data.getUsername(), data.getPassword());
         var user = authenticationManager.authenticate(credentials);
         return jwtUtils.generateToken(user.getName());
     }
 
-    @ExceptionHandler({AuthenticationException.class, HttpMessageNotReadableException.class})
+    @ExceptionHandler({AuthenticationException.class,
+            HttpMessageNotReadableException.class,
+            MethodArgumentNotValidException.class})
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public void invalidLogin() {
         // При ошибке входа(неправильный логин или пароль) клиент получает статус 401 без тела ответа
