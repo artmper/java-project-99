@@ -3,23 +3,29 @@ package hexlet.code.app.controller.api;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 
+import hexlet.code.app.dto.UserUpdateDTO;
 import hexlet.code.app.fixture.AuthFixtures;
+import hexlet.code.app.repository.UserRepository;
+import hexlet.code.app.util.FixtureUtils;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectWriter;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
-import hexlet.code.app.repository.UserRepository;
-import org.springframework.security.test.context.support.WithMockUser;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -27,19 +33,22 @@ import org.springframework.security.test.context.support.WithMockUser;
 class AuthenticationTest {
     @Autowired private MockMvc mvc;
     @Autowired private UserRepository users;
+    @Autowired private ObjectMapper om;
 
     private Long adminId;
+    private ObjectWriter body;
 
     @BeforeEach
     void setUp() {
-        adminId = users.findByEmail("hexlet@example.com").orElseThrow().getId();
+        body = FixtureUtils.requestWriter(om);
+        adminId = users.findByEmail(AuthFixtures.ADMIN_EMAIL).orElseThrow().getId();
     }
 
     @Test
     void testLogin() throws Exception {
         var request = post("/api/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(AuthFixtures.VALID_LOGIN);
+                .content(body.writeValueAsString(AuthFixtures.login(AuthFixtures.ADMIN_EMAIL, "qwerty")));
 
         var token = mvc.perform(request).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
@@ -52,7 +61,7 @@ class AuthenticationTest {
     void testLoginWithInvalidPassword() throws Exception {
         mvc.perform(post("/api/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(AuthFixtures.WRONG_PASSWORD))
+                .content(body.writeValueAsString(AuthFixtures.login(AuthFixtures.ADMIN_EMAIL, "incorrect"))))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -60,7 +69,7 @@ class AuthenticationTest {
     void testLoginWithUnknownEmail() throws Exception {
         mvc.perform(post("/api/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(AuthFixtures.UNKNOWN_USER))
+                .content(body.writeValueAsString(AuthFixtures.login(FixtureUtils.email(), "qwerty"))))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -75,7 +84,7 @@ class AuthenticationTest {
     void testUpdateAnotherUser() throws Exception {
         mvc.perform(put("/api/users/{id}", adminId)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(AuthFixtures.EMPTY_UPDATE))
+                .content(body.writeValueAsString(new UserUpdateDTO())))
                 .andExpect(status().isForbidden());
     }
 
@@ -90,7 +99,7 @@ class AuthenticationTest {
     void testLoginWithInvalidEmailFormat() throws Exception {
         var request = post("/api/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(AuthFixtures.INVALID_EMAIL);
+                .content(body.writeValueAsString(AuthFixtures.login("hello", "qwerty")));
 
         var result = mvc.perform(request)
                 .andExpect(status().isUnauthorized())

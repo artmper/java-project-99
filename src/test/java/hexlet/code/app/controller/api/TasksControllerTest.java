@@ -1,6 +1,7 @@
 package hexlet.code.app.controller.api;
 
 import hexlet.code.app.fixture.TaskFixtures;
+import hexlet.code.app.fixture.UserFixtures;
 import hexlet.code.app.model.Task;
 import hexlet.code.app.repository.TaskRepository;
 import hexlet.code.app.repository.TaskStatusRepository;
@@ -17,6 +18,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectWriter;
+
+import hexlet.code.app.util.FixtureUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +41,7 @@ class TasksControllerTest {
     private static final String URL = "/api/tasks";
 
     @Autowired private MockMvc mvc;
-    @Autowired private ObjectMapper json;
+    @Autowired private ObjectMapper om;
     @Autowired private TaskRepository repository;
     @Autowired private TaskStatusRepository statuses;
     @Autowired private UserRepository users;
@@ -45,9 +49,11 @@ class TasksControllerTest {
 
     private Task fixture;
     private Long createdId;
+    private ObjectWriter body;
 
     @BeforeEach
     void setUp() {
+        body = FixtureUtils.requestWriter(om);
         var draft = statuses.findBySlug("draft").orElseThrow();
         fixture = repository.save(TaskFixtures.newTask("Fixture", draft));
     }
@@ -62,17 +68,18 @@ class TasksControllerTest {
 
     @Test
     void testCreate() throws Exception {
+        var data = TaskFixtures.create();
         var request = post(URL)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(TaskFixtures.CREATE_TASK);
+                .content(body.writeValueAsString(data));
 
         var response = mvc.perform(request)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse();
 
-        createdId = json.readTree(response.getContentAsByteArray()).get("id").asLong();
+        createdId = om.readTree(response.getContentAsByteArray()).get("id").asLong();
         var saved = repository.findById(createdId).orElseThrow();
-        assertThat(saved.getName()).isEqualTo("New item");
+        assertThat(saved.getName()).isEqualTo(data.getTitle());
     }
 
     @Test
@@ -92,16 +99,17 @@ class TasksControllerTest {
 
     @Test
     void testUpdate() throws Exception {
+        var data = TaskFixtures.rename();
         var request = put(URL + "/{id}", fixture.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(TaskFixtures.UPDATE_TASK_TITLE);
+                .content(body.writeValueAsString(data));
 
         mvc.perform(request)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.title").value("Changed"));
+                .andExpect(jsonPath("$.title").value(data.getTitle()));
 
         var saved = repository.findById(fixture.getId()).orElseThrow();
-        assertThat(saved.getName()).isEqualTo("Changed");
+        assertThat(saved.getName()).isEqualTo(data.getTitle());
     }
 
     @Test
@@ -118,7 +126,7 @@ class TasksControllerTest {
 
         mvc.perform(post(URL)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(TaskFixtures.CREATE_TASK_WITHOUT_STATUS))
+                        .content(body.writeValueAsString(TaskFixtures.withoutStatus())))
                 .andExpect(status().isBadRequest());
 
         assertThat(repository.count()).isEqualTo(before);
@@ -132,7 +140,7 @@ class TasksControllerTest {
 
     @Test
     void testDeleteAssigneeInUse() throws Exception {
-        var user = users.save(TaskFixtures.newAssignee(encoder.encode("secret")));
+        var user = users.save(UserFixtures.newUser(encoder.encode("secret")));
 
         try {
             fixture.setAssignee(user);

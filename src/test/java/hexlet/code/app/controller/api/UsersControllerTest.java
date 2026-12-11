@@ -1,9 +1,14 @@
 package hexlet.code.app.controller.api;
 
+import hexlet.code.app.dto.UserCreateDTO;
+import hexlet.code.app.dto.UserDTO;
 import hexlet.code.app.fixture.UserFixtures;
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import hexlet.code.app.model.User;
+import hexlet.code.app.repository.UserRepository;
+import hexlet.code.app.util.FixtureUtils;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -13,21 +18,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import hexlet.code.app.dto.UserDTO;
-import hexlet.code.app.model.User;
-import hexlet.code.app.repository.UserRepository;
-import java.util.List;
-import java.util.Map;
+import com.fasterxml.jackson.databind.ObjectWriter;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -42,9 +48,14 @@ class UsersControllerTest {
 
     private JwtRequestPostProcessor token;
     private User testUser;
+    private String newEmail;
+
+    private ObjectWriter body;
 
     @BeforeEach
     void setUp() {
+        body = FixtureUtils.requestWriter(om);
+        newEmail = FixtureUtils.email();
         testUser = userRepository.save(UserFixtures.newUser(encoder.encode("secret")));
         token = jwt().jwt(claims -> claims.subject(testUser.getId().toString()));
     }
@@ -52,34 +63,35 @@ class UsersControllerTest {
     @AfterEach
     void tearDown() {
         userRepository.findById(testUser.getId()).ifPresent(userRepository::delete);
-        userRepository.findByEmail(UserFixtures.NEW_EMAIL).ifPresent(userRepository::delete);
+        userRepository.findByEmail(newEmail).ifPresent(userRepository::delete);
     }
 
     @Test
     void testCreate() throws Exception {
+        var data = UserFixtures.create(newEmail);
         var request = post(USERS).with(token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(om.writeValueAsString(UserFixtures.CREATE_USER));
+                .content(body.writeValueAsString(data));
 
         mockMvc.perform(request)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.email").value(UserFixtures.NEW_EMAIL))
+                .andExpect(jsonPath("$.email").value(newEmail))
                 .andExpect(jsonPath("$.password").doesNotHaveJsonPath());
 
-        var saved = userRepository.findByEmail(UserFixtures.NEW_EMAIL).orElseThrow();
-        assertThat(saved.getFirstName()).isEqualTo("Ivan");
-        assertThat(saved.getLastName()).isEqualTo("Petrov");
-        assertThat(encoder.matches("secret123", saved.getPassword())).isTrue();
+        var saved = userRepository.findByEmail(newEmail).orElseThrow();
+        assertThat(saved.getFirstName()).isEqualTo(data.getFirstName());
+        assertThat(saved.getLastName()).isEqualTo(data.getLastName());
+        assertThat(encoder.matches(data.getPassword(), saved.getPassword())).isTrue();
     }
 
     @Test
     void testCreateWithOnlyRequiredFields() throws Exception {
         var request = post(USERS).with(token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(om.writeValueAsString(UserFixtures.REQUIRED_FIELDS));
+                .content(body.writeValueAsString(UserFixtures.required(newEmail, "abc")));
 
         mockMvc.perform(request).andExpect(status().isCreated());
-        assertThat(userRepository.findByEmail(UserFixtures.NEW_EMAIL)).isPresent();
+        assertThat(userRepository.findByEmail(newEmail)).isPresent();
     }
 
     @Test
@@ -106,14 +118,15 @@ class UsersControllerTest {
 
     @Test
     void testUpdate() throws Exception {
+        var data = UserFixtures.rename();
         var request = put(USERS + "/{id}", testUser.getId()).with(token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(om.writeValueAsString(UserFixtures.UPDATE_FIRST_NAME));
+                .content(body.writeValueAsString(data));
 
         mockMvc.perform(request).andExpect(status().isOk());
 
         var saved = userRepository.findById(testUser.getId()).orElseThrow();
-        assertThat(saved.getFirstName()).isEqualTo("Mike");
+        assertThat(saved.getFirstName()).isEqualTo(data.getFirstName());
         assertThat(saved.getLastName()).isEqualTo(testUser.getLastName());
         assertThat(saved.getEmail()).isEqualTo(testUser.getEmail());
     }
@@ -128,29 +141,29 @@ class UsersControllerTest {
 
     @Test
     void testCreateWithInvalidEmail() throws Exception {
-        assertInvalidCreate(UserFixtures.WRONG_EMAIL);
+        assertInvalidCreate(UserFixtures.required("wrong-email", "abc"));
     }
 
     @Test
     void testCreateWithShortPassword() throws Exception {
-        assertInvalidCreate(UserFixtures.SHORT_PASSWORD);
+        assertInvalidCreate(UserFixtures.required(newEmail, "ab"));
     }
 
     @Test
     void testCreateWithoutEmail() throws Exception {
-        assertInvalidCreate(UserFixtures.MISSING_EMAIL);
+        assertInvalidCreate(UserFixtures.required(null, "abc"));
     }
 
     @Test
     void testCreateWithoutPassword() throws Exception {
-        assertInvalidCreate(UserFixtures.MISSING_PASSWORD);
+        assertInvalidCreate(UserFixtures.required(newEmail, null));
     }
 
     @Test
     void testUpdateWithInvalidEmail() throws Exception {
         var request = put(USERS + "/{id}", testUser.getId()).with(token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(om.writeValueAsString(UserFixtures.INVALID_EMAIL_UPDATE));
+                .content(body.writeValueAsString(UserFixtures.invalidEmailUpdate()));
 
         mockMvc.perform(request).andExpect(status().isBadRequest());
 
@@ -160,25 +173,22 @@ class UsersControllerTest {
 
     @Test
     void testCreateWithDuplicateEmail() throws Exception {
-        long countBefore = userRepository.count();
-        var data = UserFixtures.duplicateEmail(testUser.getEmail());
-
+        long before = userRepository.count();
+        var data = UserFixtures.required(testUser.getEmail(), "abc");
         var request = post(USERS).with(token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(om.writeValueAsString(data));
+                .content(body.writeValueAsString(data));
 
-        mockMvc.perform(request)
-                .andExpect(status().isConflict());
-
-        assertThat(userRepository.count()).isEqualTo(countBefore);
+        mockMvc.perform(request).andExpect(status().isConflict());
+        assertThat(userRepository.count()).isEqualTo(before);
     }
 
-    private void assertInvalidCreate(Map<String, String> data) throws Exception {
+    private void assertInvalidCreate(UserCreateDTO data) throws Exception {
         long countBefore = userRepository.count();
 
         var request = post(USERS).with(token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(om.writeValueAsString(data));
+                .content(body.writeValueAsString(data));
 
         mockMvc.perform(request).andExpect(status().isBadRequest());
         assertThat(userRepository.count()).isEqualTo(countBefore);

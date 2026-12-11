@@ -3,6 +3,7 @@ package hexlet.code.app.controller.api;
 import hexlet.code.app.fixture.StatusFixtures;
 import hexlet.code.app.model.TaskStatus;
 import hexlet.code.app.repository.TaskStatusRepository;
+import hexlet.code.app.util.FixtureUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
@@ -14,6 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectWriter;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,14 +36,16 @@ class TaskStatusesControllerTest {
     private static final String URL = "/api/task_statuses";
 
     @Autowired private MockMvc mvc;
-    @Autowired private ObjectMapper json;
+    @Autowired private ObjectMapper om;
     @Autowired private TaskStatusRepository repository;
 
     private TaskStatus fixture;
     private Long createdId;
+    private ObjectWriter body;
 
     @BeforeEach
     void setUp() {
+        body = FixtureUtils.requestWriter(om);
         fixture = repository.save(StatusFixtures.newStatus());
     }
 
@@ -54,17 +59,18 @@ class TaskStatusesControllerTest {
 
     @Test
     void testCreate() throws Exception {
+        var data = StatusFixtures.create();
         var request = post(URL)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(StatusFixtures.CREATE_STATUS);
+                .content(body.writeValueAsString(data));
 
         var response = mvc.perform(request)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse();
 
-        createdId = json.readTree(response.getContentAsByteArray()).get("id").asLong();
+        createdId = om.readTree(response.getContentAsByteArray()).get("id").asLong();
         var saved = repository.findById(createdId).orElseThrow();
-        assertThat(saved.getName()).isEqualTo("New item");
+        assertThat(saved.getName()).isEqualTo(data.getName());
     }
 
     @Test
@@ -78,22 +84,23 @@ class TaskStatusesControllerTest {
     void testShow() throws Exception {
         mvc.perform(get(URL + "/{id}", fixture.getId()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Fixture"))
+                .andExpect(jsonPath("$.name").value(fixture.getName()))
                 .andExpect(jsonPath("$.createdAt").isString());
     }
 
     @Test
     void testUpdate() throws Exception {
+        var data = StatusFixtures.rename();
         var request = put(URL + "/{id}", fixture.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(StatusFixtures.UPDATE_NAME);
+                .content(body.writeValueAsString(data));
 
         mvc.perform(request)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Changed"));
+                .andExpect(jsonPath("$.name").value(data.getName()));
 
         var saved = repository.findById(fixture.getId()).orElseThrow();
-        assertThat(saved.getName()).isEqualTo("Changed");
+        assertThat(saved.getName()).isEqualTo(data.getName());
     }
 
     @Test
@@ -110,7 +117,7 @@ class TaskStatusesControllerTest {
 
         mvc.perform(post(URL)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(StatusFixtures.MISSING_SLUG))
+                        .content(body.writeValueAsString(StatusFixtures.withoutSlug())))
                 .andExpect(status().isBadRequest());
 
         assertThat(repository.count()).isEqualTo(before);

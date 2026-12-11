@@ -7,6 +7,7 @@ import hexlet.code.app.model.Task;
 import hexlet.code.app.repository.LabelRepository;
 import hexlet.code.app.repository.TaskRepository;
 import hexlet.code.app.repository.TaskStatusRepository;
+import hexlet.code.app.util.FixtureUtils;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -16,6 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectWriter;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,14 +39,16 @@ class TaskLabelsTest {
     @Autowired private TaskRepository tasks;
     @Autowired private TaskStatusRepository statuses;
     @Autowired private LabelRepository labels;
-    @Autowired private ObjectMapper json;
+    @Autowired private ObjectMapper om;
 
     private Task task;
     private Label label;
     private Long createdTaskId;
+    private ObjectWriter body;
 
     @BeforeEach
     void setUp() {
+        body = FixtureUtils.requestWriter(om);
         label = labels.save(LabelFixtures.newLabel("temporary label"));
 
         var draft = statuses.findBySlug("draft").orElseThrow();
@@ -65,13 +70,13 @@ class TaskLabelsTest {
     void testCreateWithLabels() throws Exception {
         var request = post("/api/tasks")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(TaskFixtures.createWithLabel(label.getId()));
+                .content(body.writeValueAsString(TaskFixtures.createWithLabel(label.getId())));
 
         var response = mvc.perform(request)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse();
 
-        createdTaskId = json.readTree(response.getContentAsByteArray()).get("id").asLong();
+        createdTaskId = om.readTree(response.getContentAsByteArray()).get("id").asLong();
 
         mvc.perform(get("/api/tasks/{id}", createdTaskId))
                 .andExpect(jsonPath("$.taskLabelIds[0]").value(label.getId()));
@@ -90,7 +95,7 @@ class TaskLabelsTest {
 
         mvc.perform(put("/api/tasks/{id}", task.getId())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(TaskFixtures.REMOVE_LABELS))
+                        .content(body.writeValueAsString(TaskFixtures.removeLabels())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.taskLabelIds").isEmpty());
 
