@@ -1,25 +1,17 @@
 package hexlet.code.app.fixture;
 
+import hexlet.code.app.dto.AuthRequest;
+
 public final class AuthFixtures {
-
-    public static final String VALID_LOGIN = """
-            {"username":"hexlet@example.com","password":"qwerty"}
-            """;
-
-    public static final String WRONG_PASSWORD = """
-            {"username":"hexlet@example.com","password":"incorrect"}
-            """;
-
-    public static final String UNKNOWN_USER = """
-            {"username":"missing@example.com","password":"qwerty"}
-            """;
-
-    public static final String INVALID_EMAIL = """
-            {"username":"hello","password":"qwerty"}
-            """;
-
-    public static final String EMPTY_UPDATE = "{}";
+    public static final String ADMIN_EMAIL = "hexlet@example.com";
 
     private AuthFixtures() {
+    }
+
+    public static AuthRequest login(String username, String password) {
+        var data = new AuthRequest();
+        data.setUsername(username);
+        data.setPassword(password);
+        return data;
     }
 }

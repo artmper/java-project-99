@@ -1,31 +1,44 @@
 package hexlet.code.app.fixture;
 
+import hexlet.code.app.dto.TaskCreateDTO;
+import hexlet.code.app.dto.TaskUpdateDTO;
 import hexlet.code.app.model.Task;
 import hexlet.code.app.model.TaskStatus;
-import hexlet.code.app.model.User;
+import java.util.Set;
 
 public final class TaskFixtures {
+    private TaskFixtures() {
+    }
 
-    public static final String CREATE_TASK = """
-            {"title":"New item","status":"draft"}
-            """;
+    public static TaskCreateDTO create() {
+        var data = new TaskCreateDTO();
+        data.setTitle("New item");
+        data.setStatus("draft");
+        return data;
+    }
 
-    public static final String UPDATE_TASK_TITLE = """
-            {"title":"Changed"}
-            """;
+    public static TaskCreateDTO withoutStatus() {
+        var data = create();
+        data.setStatus(null);
+        return data;
+    }
 
-    public static final String CREATE_TASK_WITHOUT_STATUS = """
-            {"title":"Missing status"}
-            """;
+    public static TaskCreateDTO createWithLabel(Long labelId) {
+        var data = create();
+        data.setTaskLabelIds(Set.of(labelId));
+        return data;
+    }
 
-    public static final String REMOVE_LABELS = """
-            {"taskLabelIds":[]}
-            """;
+    public static TaskUpdateDTO rename() {
+        var data = new TaskUpdateDTO();
+        data.setTitle("Changed");
+        return data;
+    }
 
-    public static String createWithLabel(Long labelId) {
-        return """
-                {"title":"New task","status":"draft","taskLabelIds":[%d]}
-                """.formatted(labelId);
+    public static TaskUpdateDTO removeLabels() {
+        var data = new TaskUpdateDTO();
+        data.setTaskLabelIds(Set.of());
+        return data;
     }
 
     public static Task newTask(String title, TaskStatus status) {
@@ -33,15 +46,5 @@ public final class TaskFixtures {
         task.setName(title);
         task.setTaskStatus(status);
         return task;
-    }
-
-    public static User newAssignee(String encodedPassword) {
-        var user = new User();
-        user.setEmail("assignee@example.com");
-        user.setPassword(encodedPassword);
-        return user;
-    }
-
-    private TaskFixtures() {
     }
 }
