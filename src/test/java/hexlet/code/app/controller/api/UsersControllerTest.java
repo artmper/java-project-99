@@ -160,7 +160,17 @@ class UsersControllerTest {
 
     @Test
     void testCreateWithDuplicateEmail() throws Exception {
-        assertInvalidCreate(UserFixtures.duplicateEmail(testUser.getEmail()));
+        long countBefore = userRepository.count();
+        var data = UserFixtures.duplicateEmail(testUser.getEmail());
+
+        var request = post(USERS).with(token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(om.writeValueAsString(data));
+
+        mockMvc.perform(request)
+                .andExpect(status().isConflict());
+
+        assertThat(userRepository.count()).isEqualTo(countBefore);
     }
 
     private void assertInvalidCreate(Map<String, String> data) throws Exception {

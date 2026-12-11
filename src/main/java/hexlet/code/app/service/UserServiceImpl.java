@@ -8,7 +8,6 @@ import hexlet.code.app.model.User;
 import hexlet.code.app.repository.UserRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -66,10 +65,6 @@ public class UserServiceImpl implements UserService {
     }
 
     private UserDTO save(User user) {
-        try {
-            return mapper.map(repository.saveAndFlush(user));
-        } catch (DataIntegrityViolationException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid user data", e);
-        }
+            return mapper.map(repository.save(user));
     }
 }
