@@ -111,7 +111,9 @@ class LabelsControllerTest {
         mvc.perform(post(URL)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(LabelFixtures.NAME_TOO_SHORT))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.name").isString())
+                .andExpect(jsonPath("$.name").isNotEmpty());
 
         assertThat(repository.count()).isEqualTo(before);
     }
